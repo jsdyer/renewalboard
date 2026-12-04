@@ -52,6 +52,8 @@ def main():
                 browser = p.chromium.launch()
                 context = browser.new_context(viewport={"width": 1280, "height": 1000}, accept_downloads=True)
                 page = context.new_page()
+                # Keep the dated certificate fixtures at the same reference time as the model tests.
+                page.clock.set_fixed_time("2026-11-23T12:00:00Z")
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 fake_network(page)
@@ -85,7 +87,23 @@ def main():
                 assert page.evaluate("localStorage.getItem('coolcode:renewalboard:list')") is None
                 page.check("#remember")
                 page.reload()
+                page.wait_for_selector("#restore")
+                assert page.locator("#form").is_hidden()
+                saved = page.evaluate("localStorage.getItem('coolcode:renewalboard:list')")
+                page.click("#examples")
+                page.wait_for_function("document.querySelector('#status').textContent.startsWith('Checked ')")
+                assert "Public examples" in page.inner_text("#board-title")
+                assert "lapsed.ca" not in page.inner_text("#board")
+                assert page.evaluate("localStorage.getItem('coolcode:renewalboard:list')") == saved
+                page.goto(base + "?domains=example-history.ca")
+                page.wait_for_selector("#restore")
+                assert "shared link" in page.inner_text("#origin")
+                assert page.evaluate("localStorage.getItem('coolcode:renewalboard:list')") == saved
+                page.click("#restore")
                 assert "lapsed.ca" in page.locator("#domains").input_value()
+                page.fill("#domains", "example-history.ca")
+                page.click("#form button[type=submit]")
+                assert page.evaluate("localStorage.getItem('coolcode:renewalboard:list')") == "example-history.ca"
                 page.uncheck("#remember")
                 assert page.evaluate("localStorage.getItem('coolcode:renewalboard:list')") is None
 

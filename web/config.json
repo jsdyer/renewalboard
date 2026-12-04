@@ -1,5 +1,5 @@
 {
-  "examples": ["cira.ca", "coolcode.ca", "dal.ca", "smu.ca"],
+  "examples": ["cira.ca", "dal.ca", "ubc.ca", "iana.org"],
   "max_domains": 50,
   "concurrency": 4,
   "warn_days": [30, 60, 90],

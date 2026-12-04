@@ -14,7 +14,7 @@ function h(tag, attrs = {}, ...kids) {
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '—');
 const LABEL = { critical: 'Act now', warning: 'Soon', notice: 'Check', ok: 'OK', pending: 'Checking' };
 
-let config, rows = [], bootstrap = null;
+let config, rows = [], bootstrap = null, run = 0;
 
 async function getJson(url, timeout, accept = 'application/json') {
   const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: accept }, signal: AbortSignal.timeout(timeout) });
@@ -66,11 +66,14 @@ function render() {
     })));
 }
 
-async function check(text) {
+async function check(text, label = 'Your domains', allowSave = true) {
+  const ticket = ++run;
+  $('#results').hidden = true;
   const { domains, invalid, truncated } = M.parseList(text, config.max_domains);
   const status = $('#status');
   if (!domains.length) { status.textContent = 'Enter at least one domain.'; return; }
-  if ($('#remember').checked) { try { localStorage.setItem(STORE, domains.join('\n')); } catch { /* storage unavailable */ } }
+  if (allowSave && $('#remember').checked) save(text);
+  $('#board-title').textContent = label + ' · Renewal board';
   $('#results').hidden = false;
   const withCerts = $('#certs').checked && config.sources.certificates.enabled;
   rows = domains.map((domain) => ({ domain }));
@@ -79,9 +82,10 @@ async function check(text) {
   status.textContent = `Checking ${domains.length} domain${domains.length === 1 ? '' : 's'}…`;
   let next = 0;
   await Promise.all(Array.from({ length: config.concurrency }, async () => {
-    while (next < rows.length) {
+    while (ticket === run && next < rows.length) {
       const row = rows[next++];
       const [reg, cert] = await Promise.allSettled([registry(row.domain), withCerts ? certificate(row.domain) : Promise.resolve(undefined)]);
+      if (ticket !== run) return;
       if (reg.status === 'fulfilled') row.rdap = reg.value; else row.error = why(reg.reason);
       if (withCerts) { if (cert.status === 'fulfilled') { row.cert = cert.value; row.certChecked = true; } else row.certError = why(cert.reason); }
       row.assessment = M.assess(row, { warnDays: config.warn_days });
@@ -90,6 +94,7 @@ async function check(text) {
       render();
     }
   }));
+  if (ticket !== run) return;
   status.textContent = [`Checked ${rows.length} domain${rows.length === 1 ? '' : 's'} on ${new Date().toLocaleString('en-CA').replace(/\.$/, '')}.`,
     invalid.length ? `Skipped: ${invalid.slice(0, 5).join(', ')}${invalid.length > 5 ? '…' : ''} (not domain names).` : '',
     truncated ? `Only the first ${config.max_domains} were checked.` : ''].filter(Boolean).join(' ');
@@ -102,9 +107,49 @@ function download(name, type, text) {
 }
 
 $('#form').addEventListener('submit', (e) => { e.preventDefault(); check($('#domains').value); });
-$('#examples').addEventListener('click', () => { $('#domains').value = config.examples.join('\n'); });
-$('#remember').addEventListener('change', (e) => {
-  try { if (e.target.checked) localStorage.setItem(STORE, $('#domains').value); else localStorage.removeItem(STORE); } catch { /* storage unavailable */ }
+function savedList() {
+  try { return localStorage.getItem(STORE); } catch { return null; }
+}
+function save(text) {
+  try {
+    if (text === null) localStorage.removeItem(STORE);
+    else localStorage.setItem(STORE, text);
+    $('#origin').textContent = text === null ? 'This list is now temporary.' : 'Saved in this browser.';
+    $('#restore').hidden = true;
+    $('#edit-help').hidden = text === null;
+  } catch {
+    $('#remember').checked = Boolean(savedList());
+    $('#origin').textContent = 'This browser could not update the saved list.';
+  }
+}
+function forgetLink() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('domains')) return;
+  url.searchParams.delete('domains');
+  history.replaceState(null, '', url);
+}
+$('#examples').addEventListener('click', () => {
+  forgetLink();
+  check(config.examples.join('\n'), 'Public examples', false);
+  $('#results').scrollIntoView({block:'start'});
+});
+$('#restore').addEventListener('click', () => {
+  forgetLink();
+  ++run;
+  $('#results').hidden = true;
+  $('#status').textContent = '';
+  $('#domains').value = savedList() || '';
+  $('#remember').checked = true;
+  $('#edit-help').hidden = false;
+  $('#remember').disabled = false;
+  $('#form').hidden = false;
+  $('#restore').hidden = true;
+  $('#origin').textContent = 'Your saved list from this browser.';
+  $('#domains').focus();
+});
+$('#remember').addEventListener('change', (e) => save(e.target.checked ? $('#domains').value : null));
+$('#domains').addEventListener('input', () => {
+  $('#origin').textContent = $('#remember').checked ? 'Edited here. Choose Check renewals to update your saved list.' : 'Edited here in this browser.';
 });
 const finished = () => rows.filter((r) => r.assessment);
 $('#dl-ics').addEventListener('click', () => download('domain-renewals.ics', 'text/calendar', M.toIcs(finished(), { alarms: config.calendar_alarms_days })));
@@ -113,9 +158,23 @@ $('#dl-csv').addEventListener('click', () => download('domain-renewals.csv', 'te
 try {
   config = await (await fetch('./config.json')).json();
   $('#max').textContent = config.max_domains;
-  let saved = null;
-  try { saved = localStorage.getItem(STORE); } catch { /* storage unavailable */ }
-  if (saved) { $('#domains').value = saved; $('#remember').checked = true; }
+  $('#public-names').textContent = config.examples.join(' · ');
+  $('#examples').disabled = false;
+  const saved = savedList();
   const fromUrl = new URL(location.href).searchParams.get('domains');
-  if (fromUrl) { $('#domains').value = fromUrl.split(',').join('\n'); check(fromUrl); }
+  $('#form').hidden = Boolean(saved && !fromUrl);
+  $('#restore').hidden = !saved;
+  if (fromUrl) {
+    $('#domains').value = fromUrl.split(',').join('\n');
+    $('#remember').checked = false;
+    $('#remember').disabled = Boolean(saved);
+    $('#origin').textContent = saved
+      ? 'These names came from the shared link. Your saved list is separate. Show it to edit the saved names.'
+      : 'These names came from the shared link.';
+    check(fromUrl, 'Shared link', false);
+  } else if (saved) {
+    $('#origin').textContent = 'This browser has a saved list. Its names stay hidden until you open it.';
+  } else {
+    $('#origin').textContent = 'Enter your own names below, or try the public examples above.';
+  }
 } catch (e) { $('#status').textContent = 'Configuration failed to load.'; console.error(e); }

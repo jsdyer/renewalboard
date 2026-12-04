@@ -10,12 +10,16 @@ Keep a list of domains and see, in one table, when each registration and TLS cer
 ## Reading the results
 
 <!-- coolcode:guide -->
-Paste your domains, one per line, and choose "Check renewals". Rows are sorted by urgency. "Act now" means a registration expires within 30 days (or already has), the domain is in redemption or on hold, or its certificate expires within a week. "Soon" means a registration within 90 days or a certificate within three weeks. "Check" covers a missing transfer lock or unsigned DNSSEC. Download the .ics file to put every expiry in your calendar with reminders 30 and 7 days before. The list is kept only if you tick "Remember this list".
+Try the public examples without changing a saved list, or choose “Show my saved list” to edit names stored in this browser. Paste your domains, one per line, and choose "Check renewals". Rows are sorted by urgency. "Act now" means a registration expires within 30 days (or already has), the domain is in redemption or on hold, or its certificate expires within a week. "Soon" means a registration within 90 days or a certificate within three weeks. "Check" covers a missing transfer lock or unsigned DNSSEC. Download the .ics file to put every expiry in your calendar with reminders 30 and 7 days before. The list is kept only if you tick "Remember this list".
 <!-- /coolcode:guide -->
 
 - A subdomain such as `www.example.ca` is looked up under its registered name.
 - Some registries publish no expiry date over RDAP; the board says so instead of guessing.
 - The certificate column shows the latest unexpired certificate logged for the exact name. A site behind a CDN may serve a different certificate. Automatic renewals (such as Let's Encrypt) usually replace a certificate about 30 days before it expires.
+
+## Saved lists and links
+
+Returning browsers keep saved names hidden until you choose “Show my saved list”. To remove one name, delete its line, leave Remember checked and choose Check renewals. Unticking Remember removes the whole saved copy. Shared links open a separate temporary list and run the requested checks without replacing saved names. Their domain names are visible in the URL.
 
 ## Expand or customize
 
@@ -23,7 +27,7 @@ Settings live in **`web/config.json`**:
 
 | Key | Meaning |
 |---|---|
-| `examples` | The list that "Load examples" fills in. Any domains work; this is only a shortcut. |
+| `examples` | The public domains checked by “Check public examples”. This shortcut never writes to the saved list. |
 | `max_domains` | How many domains one check accepts (default 50). |
 | `concurrency` | Lookups in flight at once. Lower it if a registry rate-limits you. |
 | `warn_days` | Registration thresholds: the first is "Act now" and the last is "Soon" (default 30, 60, 90). |
