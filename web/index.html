@@ -14,17 +14,13 @@
   <a class="skip" href="#main">Skip to content</a>
   <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
   <main id="main">
-    <p class="eyebrow">Networks &amp; routing · registry and certificate expiry</p>
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-
-    <section aria-labelledby="public-title">
-      <h2 id="public-title">Try public examples</h2>
-      <p id="public-names"></p>
-      <button type="button" id="examples" disabled>Check public examples</button>
-      <p class="small">This runs live registry checks using the certificate setting below. It leaves your own list untouched.</p>
-    </section>
-
+    <div class="mast">
+      <p class="eyebrow">Domain expiry calendar</p>
+      <h1>{{TITLE}}</h1>
+      <p class="intro">{{DESCRIPTION}}</p>
+      <p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>
+    </div>
+    <div class="setup">
     <section aria-labelledby="list-title">
       <h2 id="list-title">Your domains</h2>
       <label class="check"><input type="checkbox" id="certs" checked> Also check certificate expiry <span class="hint">(slower)</span></label>
@@ -34,6 +30,7 @@
         <label for="domains">Domains, one per line <span class="hint">(up to <span id="max">50</span>)</span></label>
         <textarea id="domains" spellcheck="false" placeholder="example.ca&#10;example.com"></textarea>
 
+        <p id="list-count" role="status"></p>
         <label class="check"><input type="checkbox" id="remember"> Remember this list on this device</label>
         <p id="edit-help" class="small" hidden>To remove one saved domain, delete its line, leave Remember checked and choose Check renewals. Unticking Remember removes the entire saved copy from this browser.</p>
         <div class="actions"><button type="submit">Check renewals</button></div>
@@ -42,15 +39,36 @@
       <noscript><p>This tool needs JavaScript to query the registries.</p></noscript>
     </section>
 
+    <div class="options">
+    <section aria-labelledby="calendar">
+      <h2 id="calendar">Calendar reminders</h2>
+      <label for="alarms">Notify me before each expiry</label>
+      <select id="alarms">
+        <option value="default">Use default timing</option>
+        <option value="early">60, 30 and 7 days ahead</option>
+        <option value="week">7 days and 1 day ahead</option>
+        <option value="none">Dates only, no reminders</option>
+      </select>
+      <p class="small">Choose your timing, then download and import the calendar after checking your domains. This page doesn’t send alerts.</p>
+    </section>
+    <section aria-labelledby="public-title">
+      <h2 id="public-title">Try public examples</h2>
+      <p id="public-names"></p>
+      <button type="button" id="examples" disabled>Check public examples</button>
+      <p class="small">This runs live registry checks using the certificate setting in Your domains. It leaves your own list untouched.</p>
+    </section>
+
+    </div></div>
     <section id="results" aria-labelledby="board-title" hidden>
       <h2 id="board-title">Renewal board</h2>
       <div class="counts" id="counts"></div>
       <div class="table-wrap"><table id="board" class="board"></table></div>
+      <p id="preview"></p>
       <div class="actions">
         <button type="button" id="dl-ics">Download calendar (.ics)</button>
         <button type="button" id="dl-csv">Download table (.csv)</button>
       </div>
-      <p class="small">The calendar holds an all-day event on each expiry date, with reminders 30 and 7 days before. Import it into Google Calendar, Outlook or Apple Calendar. It's a snapshot, so download it again after you renew.</p>
+      <p class="small">The calendar includes one all-day event per known expiry. <a href="#alarms">Change reminder timing</a>. Import it into Google Calendar, Outlook or Apple Calendar. It's a snapshot, so download it again after you renew.</p>
     </section>
 
     <aside aria-label="Privacy and sources"><strong>What leaves your browser.</strong> Your browser downloads IANA’s registry list, then sends each checked domain to the relevant RDAP service and, if enabled, crt.sh. Domains in a shared link are part of the page URL and are checked when you open it. Your list is kept only if you tick "Remember this list", which saves it in this browser under <code>coolcode:renewalboard:list</code>. Unticking removes it. Registries publish expiry dates differently, and some (including several country-code domains) publish none.</aside>

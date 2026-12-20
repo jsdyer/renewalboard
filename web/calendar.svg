@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 200">
+ <defs>
+  <pattern id="paper" width="32" height="23" patternUnits="userSpaceOnUse"><rect x="3" y="3" rx="3" width="24" height="16" fill="#c7d7f0"/></pattern>
+ </defs>
+ <g transform="rotate(-7 165 90)" stroke-linejoin="round" stroke="#193866" stroke-width="4">
+  <rect x="78" y="37" width="222" height="148" rx="13" stroke="none" fill="#4094d4"/>
+  <rect x="59" y="24" width="222" height="151" rx="13" fill="#adcced"/>
+  <rect x="59" y="17" width="222" height="149" rx="13" fill="#fff"/>
+  <path d="M59 59V31Q59 17 74 17H266Q281 17 281 31V59Z" fill="#ff7163"/>
+  <path d="M74 68H267V157H74Z" fill="url(#paper)" stroke="none"/>
+  <rect x="90" y="4" height="33" width="14" fill="#ecf8ff" rx="7"/>
+  <rect x="236" y="4" height="33" width="14" fill="#ecf8ff" rx="7"/>
+  <path d="M133 36h68" fill="none" stroke="#fff" stroke-linecap="round"/>
+  <circle cx="175" cy="100" r="20" fill="#ff7163" stroke="none"/>
+  <path d="M166 100l7 7 13-16" fill="none" stroke="#fff"/>
+ </g>
+ <g stroke-linecap="round" stroke="#193866" stroke-width="4">
+  <circle cx="277" cy="137" r="52" fill="#ffe487"/>
+  <circle cx="277" cy="137" r="41" fill="white"/>
+  <path d="M277 108v29l17 11" fill="none" stroke-width="6"/>
+  <path d="M28 44l17 12M20 75h18m-6 29 13-11M300 31l14-13m-8 35h20" stroke="#2571bb"/>
+ </g>
+</svg>

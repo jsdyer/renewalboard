@@ -79,6 +79,17 @@ def main():
                     page.click("#dl-ics")
                 ics_text = Path(ics.value.path()).read_text()
                 assert ics.value.suggested_filename == "domain-renewals.ics" and "Renew example-history.ca" in ics_text
+                assert "TRIGGER:-P30D" in ics_text
+                page.select_option("#alarms", "week")
+                with page.expect_download() as week:
+                    page.click("#dl-ics")
+                custom = Path(week.value.path()).read_text()
+                assert "TRIGGER:-P1D" in custom and "TRIGGER:-P30D" not in custom
+                page.select_option("#alarms", "none")
+                with page.expect_download() as dates:
+                    page.click("#dl-ics")
+                text = Path(dates.value.path()).read_text()
+                assert "BEGIN:VALARM" not in text and "BEGIN:VEVENT" in text
                 with page.expect_download() as csv:
                     page.click("#dl-csv")
                 assert "expiring-soon.ca" in Path(csv.value.path()).read_text()

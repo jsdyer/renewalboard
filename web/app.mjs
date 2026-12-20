@@ -42,7 +42,33 @@ async function certificate(domain) {
   return M.latestCertificate(await getJson(url.href, cfg.timeout_ms));
 }
 
+function previewList() {
+  const { domains, invalid, truncated } = M.parseList($('#domains').value, config.max_domains);
+  const parts = [domains.length + (domains.length === 1 ? ' unique name' : ' unique names')];
+  if (invalid.length) parts.push(invalid.length + ' invalid');
+  if (truncated) parts.push('Only the first ' + config.max_domains + ' will be checked');
+  $('#list-count').textContent = $('#domains').value.trim() ? parts.join(' · ') : '';
+}
+
+function alarms() {
+  return ({ early: [60,30,7], week: [7,1], none: [] })[$('#alarms').value] ?? config.calendar_alarms_days;
+}
+
+function showCalendar() {
+  const events = rows.reduce((n, r) => n + Number(Boolean(r.rdap?.expires)) + Number(Boolean(r.cert?.expires)), 0);
+  const pending = rows.some(r => !r.assessment);
+  $('#dl-ics').disabled = pending || events === 0;
+  $('#dl-csv').disabled = pending;
+  $('#preview').textContent = pending ? 'Waiting for all checks before exporting…'
+    : !events ? 'No expiry dates available for the calendar.'
+    : (events === 1 ? '1 calendar event' : events + ' calendar events') + ' · ' + $('#alarms').selectedOptions[0].textContent;
+}
+
+$('#alarms').addEventListener('change', showCalendar);
+$('#domains').addEventListener('input', previewList);
+
 function render() {
+  showCalendar();
   const counts = { critical: 0, warning: 0, notice: 0, ok: 0 };
   rows.forEach((r) => { if (r.assessment) counts[r.assessment.level]++; });
   $('#counts').replaceChildren(...Object.entries(counts).map(([k, v]) => h('span', {}, h('span', { class: `badge ${k}` }, LABEL[k]), ` ${v}`)));
@@ -152,11 +178,13 @@ $('#domains').addEventListener('input', () => {
   $('#origin').textContent = $('#remember').checked ? 'Edited here. Choose Check renewals to update your saved list.' : 'Edited here in this browser.';
 });
 const finished = () => rows.filter((r) => r.assessment);
-$('#dl-ics').addEventListener('click', () => download('domain-renewals.ics', 'text/calendar', M.toIcs(finished(), { alarms: config.calendar_alarms_days })));
+$('#dl-ics').addEventListener('click', () => download('domain-renewals.ics', 'text/calendar', M.toIcs(finished(), { alarms: alarms() })));
 $('#dl-csv').addEventListener('click', () => download('domain-renewals.csv', 'text/csv', M.toCsv(M.sortRows(finished()))));
 
 try {
   config = await (await fetch('./config.json')).json();
+  $('#alarms').options[0].textContent = config.calendar_alarms_days.length
+    ? config.calendar_alarms_days.join(' and ') + ' days ahead (default)' : 'No reminders (default)';
   $('#max').textContent = config.max_domains;
   $('#public-names').textContent = config.examples.join(' · ');
   $('#examples').disabled = false;
@@ -175,6 +203,8 @@ try {
   } else if (saved) {
     $('#origin').textContent = 'This browser has a saved list. Its names stay hidden until you open it.';
   } else {
-    $('#origin').textContent = 'Enter your own names below, or try the public examples above.';
+    $('#origin').textContent = 'Enter your own names below, or try the public examples.';
   }
+  previewList();
+  $('#restore').addEventListener('click', previewList);
 } catch (e) { $('#status').textContent = 'Configuration failed to load.'; console.error(e); }

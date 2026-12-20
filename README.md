@@ -48,3 +48,7 @@ python3 -m http.server 8000 --directory dist
 `tests/browser_smoke.py` serves the build at `/renewalboard/` and answers registry and crt.sh requests from `tests/fixtures/`. It covers urgency sorting, a subdomain, a redemption-period domain, a failed lookup, registrar text containing markup, the .ics and .csv downloads, opt-in storage, and the mobile layout.
 
 Sources: [IANA RDAP bootstrap](https://data.iana.org/rdap/dns.json), [crt.sh](https://crt.sh/).
+
+## Calendar options
+
+Check the unique-name count while editing your list. Choose reminder timing before downloading the calendar. You can keep the configured default, use an earlier or shorter schedule, or export dates without reminders. The timing choice lasts only for the current page. Each known expiry produces one event. The download waits for all checks to finish and is disabled when no expiry dates are available. The table is still downloadable in that case.
